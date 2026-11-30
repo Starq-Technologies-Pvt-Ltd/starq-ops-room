@@ -1,5 +1,7 @@
 # Starq Ops Room — Startup Handshake Protocol (v1 SOP — pending Founder approval)
 
+**Superseded seat note (2026-11-27):** This DRAFT SOP is historical evidence, not active procedure. The dedicated Herdr Ops Room VISION pane (`w3:p3`) has been retired; Project Management is performed directly by Cloudroom Main Command VISION. Any future activation requires a revised, Founder-approved SOP with a current owner and no dependency on the retired pane.
+
 **Status:** DRAFT. NOT ACTIVE. No recurring startup loops run under this until Founder Mustarq approves.  
 **Version:** v1.0 (2026-11-21)  
 **Author:** Ops AG (`w3:p2`), authorized by Ops Room Vision (`w3:p3`)  

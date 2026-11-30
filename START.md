@@ -3,6 +3,8 @@
 **Status:** Commissioning Preparation (all operating procedures below are **DRAFT / pending Founder approval**).  
 **Authority:** Founder Mustarq is the sole human authority for activation, recurring execution, Step 5 engineering gates, shutdown/restart, credentials, and production changes. DEC-072 (evidence over assertion; never self-close) binds all seats.
 
+**Current authority (2026-11-27):** Ops Room Project Management is consolidated into Cloudroom Main Command VISION. The dedicated Herdr `w3:p3` Ops Room VISION pane is retired and preserved as an inactive pane; the repository, infrastructure and historical records remain. References below to an active `w3:p3` PM seat are historical evidence only.
+
 ---
 
 ## Current-State Reconciliation (2026-11-24)
