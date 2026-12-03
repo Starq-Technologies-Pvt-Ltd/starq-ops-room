@@ -459,67 +459,79 @@ export function prepareRecovery({
   const epochPath = absolute(epochFile, '--epoch-file');
   const modulePath = absolute(epochModule, '--epoch-module');
   const files = pathsFor(root);
-  const initial = withIngressLock(root, () => {
-    const state = inspectRoomState({ roomRoot: root, epochFile: epochPath, epochModule: modulePath });
-    assertSameState(expectedState, state);
-    requireThat(state.database.head?.sequence === EXPECTED_DB_HEAD_SEQUENCE, 'DATABASE_HEAD_MISMATCH');
-    return state;
-  });
-
   const quarantinePath = path.join(artifacts, 'original-room.jsonl.quarantine');
   const snapshotPath = path.join(artifacts, 'database.snapshot.sqlite');
   const candidatePath = path.join(artifacts, 'candidate-room.jsonl');
   const manifestPath = path.join(artifacts, 'recovery-manifest.json');
 
-  const quarantine = copyImmutable(files.mirror, quarantinePath, initial.mirror);
-  hooks.afterQuarantine?.();
-  const snapshot = vacuumSnapshot(files.database, snapshotPath);
-  const snapshotDatabase = databaseFingerprint(snapshotPath);
-  requireThat(stableJson(snapshotDatabase) === stableJson(initial.database), 'DATABASE_SNAPSHOT_MISMATCH');
-  const candidate = writeCandidate(snapshotPath, candidatePath);
-  requireThat(candidate.sha256 === snapshotDatabase.lineSha256 && candidate.bytes === snapshotDatabase.lineBytes,
-    'CANDIDATE_DATABASE_CONTENT_MISMATCH');
-  const suffix = comparePrefix(candidatePath, quarantinePath);
-  requireThat(suffix.newlineCount === EXPECTED_SUSPECT_SUFFIX_LINES, 'SUSPECT_SUFFIX_COUNT_MISMATCH');
-  const epochAudit = verifyEpoch(candidatePath);
-  const verifiedEpoch = verifyEpochResult(epochAudit, initial.epoch.epochId);
+  return withIngressLock(root, assertHeld => {
+    const checkpoint = name => {
+      assertHeld();
+      hooks[name]?.(assertHeld);
+      assertHeld();
+    };
+    const state = inspectRoomState({ roomRoot: root, epochFile: epochPath, epochModule: modulePath });
+    assertSameState(expectedState, state);
+    requireThat(state.database.head?.sequence === EXPECTED_DB_HEAD_SEQUENCE, 'DATABASE_HEAD_MISMATCH');
+    const initial = state;
+    checkpoint('afterInitialInspection');
 
-  const finalState = withIngressLock(root, () =>
-    inspectRoomState({ roomRoot: root, epochFile: epochPath, epochModule: modulePath }));
-  assertSameState(initial, finalState);
-  requireThat(stableJson(describeFile(quarantinePath)) === stableJson(initial.mirror), 'QUARANTINE_CHANGED');
-  requireThat(stableJson(describeFile(snapshotPath)) === stableJson(snapshot), 'SNAPSHOT_CHANGED');
-  requireThat(stableJson(describeFile(candidatePath)) === stableJson(candidate), 'CANDIDATE_CHANGED');
-  requireThat(stableJson({
-    ...readEpoch(epochPath),
-    moduleSha256: describeFile(modulePath).sha256,
-    hashChainSha256: describeFile(path.join(root, 'protocol', 'v1', 'hashChain.mjs')).sha256,
-    envelopeSha256: describeFile(path.join(root, 'protocol', 'v1', 'envelope.mjs')).sha256,
-  }) === stableJson(initial.epoch), 'EPOCH_METADATA_CHANGED');
+    const quarantine = copyImmutable(files.mirror, quarantinePath, initial.mirror);
+    checkpoint('afterQuarantine');
 
-  const manifest = {
-    schemaVersion: FORMAT,
-    owner: 'VISION',
-    builder: 'copilot',
-    utilityCommit,
-    preparedAt: new Date().toISOString(),
-    roomRoot: root,
-    expectedState: initial,
-    artifacts: {
-      quarantine: { path: quarantinePath, ...quarantine },
-      databaseSnapshot: { path: snapshotPath, ...snapshot, fingerprintSha256: snapshotDatabase.fingerprintSha256 },
-      candidate: { path: candidatePath, ...candidate },
-    },
-    removedSuffix: suffix,
-    epochAudit: verifiedEpoch,
-    installRule: 'replace mirror only; database, authority, and epoch metadata remain unchanged',
-  };
-  immutableJson(manifestPath, manifest);
-  return {
-    manifestPath,
-    manifestSha256: describeFile(manifestPath).sha256,
-    manifest,
-  };
+    const snapshot = vacuumSnapshot(files.database, snapshotPath);
+    const snapshotDatabase = databaseFingerprint(snapshotPath);
+    requireThat(stableJson(snapshotDatabase) === stableJson(initial.database), 'DATABASE_SNAPSHOT_MISMATCH');
+    checkpoint('afterSnapshot');
+
+    const candidate = writeCandidate(snapshotPath, candidatePath);
+    requireThat(candidate.sha256 === snapshotDatabase.lineSha256 && candidate.bytes === snapshotDatabase.lineBytes,
+      'CANDIDATE_DATABASE_CONTENT_MISMATCH');
+    checkpoint('afterCandidate');
+
+    const suffix = comparePrefix(candidatePath, quarantinePath);
+    requireThat(suffix.newlineCount === EXPECTED_SUSPECT_SUFFIX_LINES, 'SUSPECT_SUFFIX_COUNT_MISMATCH');
+    const epochAudit = verifyEpoch(candidatePath);
+    const verifiedEpoch = verifyEpochResult(epochAudit, initial.epoch.epochId);
+    checkpoint('afterEpochAudit');
+
+    const finalState = inspectRoomState({ roomRoot: root, epochFile: epochPath, epochModule: modulePath });
+    assertSameState(initial, finalState);
+    requireThat(stableJson(describeFile(quarantinePath)) === stableJson(initial.mirror), 'QUARANTINE_CHANGED');
+    requireThat(stableJson(describeFile(snapshotPath)) === stableJson(snapshot), 'SNAPSHOT_CHANGED');
+    requireThat(stableJson(describeFile(candidatePath)) === stableJson(candidate), 'CANDIDATE_CHANGED');
+    requireThat(stableJson({
+      ...readEpoch(epochPath),
+      moduleSha256: describeFile(modulePath).sha256,
+      hashChainSha256: describeFile(path.join(root, 'protocol', 'v1', 'hashChain.mjs')).sha256,
+      envelopeSha256: describeFile(path.join(root, 'protocol', 'v1', 'envelope.mjs')).sha256,
+    }) === stableJson(initial.epoch), 'EPOCH_METADATA_CHANGED');
+    checkpoint('afterFinalValidation');
+
+    const manifest = {
+      schemaVersion: FORMAT,
+      owner: 'VISION',
+      builder: 'copilot',
+      utilityCommit,
+      preparedAt: new Date().toISOString(),
+      roomRoot: root,
+      expectedState: initial,
+      artifacts: {
+        quarantine: { path: quarantinePath, ...quarantine },
+        databaseSnapshot: { path: snapshotPath, ...snapshot, fingerprintSha256: snapshotDatabase.fingerprintSha256 },
+        candidate: { path: candidatePath, ...candidate },
+      },
+      removedSuffix: suffix,
+      epochAudit: verifiedEpoch,
+      installRule: 'replace mirror only; database, authority, and epoch metadata remain unchanged',
+    };
+    immutableJson(manifestPath, manifest);
+    return {
+      manifestPath,
+      manifestSha256: describeFile(manifestPath).sha256,
+      manifest,
+    };
+  });
 }
 
 function readJson(file, code) {

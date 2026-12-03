@@ -181,6 +181,45 @@ function install(context, prepared, options = {}) {
   });
 }
 
+function attemptAppendAsIngressWriter(context) {
+  const lockPath = path.join(context.roomRoot, 'locks', 'ingress.lock');
+  let fd;
+  try {
+    fd = fs.openSync(lockPath, 'wx');
+  } catch (cause) {
+    if (cause.code === 'EEXIST') return false;
+    throw cause;
+  }
+  try {
+    fs.appendFileSync(context.mirrorPath, Buffer.from('concurrent-writer\n'));
+    return true;
+  } finally {
+    fs.closeSync(fd);
+    fs.unlinkSync(lockPath);
+  }
+}
+
+function assertIngressLockAvailable(context) {
+  const lockPath = path.join(context.roomRoot, 'locks', 'ingress.lock');
+  const fd = fs.openSync(lockPath, 'wx');
+  fs.closeSync(fd);
+  fs.unlinkSync(lockPath);
+}
+
+function assertIngressLockBusy(context) {
+  const lockPath = path.join(context.roomRoot, 'locks', 'ingress.lock');
+  let fd;
+  try {
+    fd = fs.openSync(lockPath, 'wx');
+  } catch (cause) {
+    assert.equal(cause.code, 'EEXIST');
+    return;
+  }
+  fs.closeSync(fd);
+  fs.unlinkSync(lockPath);
+  assert.fail('concurrent ingress lock acquisition unexpectedly succeeded');
+}
+
 test('rejects mirror drift between prepare and install without overwriting it', t => {
   const context = fixture(t);
   const prepared = prepare(context);
@@ -318,4 +357,47 @@ test('CLI inspect remains read-only and reports only guarded state metadata', t 
   assert.equal(report.mirror.sha256, hash(before));
   assert.deepEqual(fs.readFileSync(context.mirrorPath), before);
   assert.equal(fs.existsSync(path.join(context.roomRoot, 'locks', 'ingress.lock')), false);
+});
+
+test('holds one ingress lock across capture, snapshot, candidate, and validation', t => {
+  const context = fixture(t);
+  const lockPath = path.join(context.roomRoot, 'locks', 'ingress.lock');
+  const phases = [
+    'afterInitialInspection',
+    'afterQuarantine',
+    'afterSnapshot',
+    'afterCandidate',
+    'afterEpochAudit',
+    'afterFinalValidation',
+  ];
+  const observed = [];
+  const hooks = Object.fromEntries(phases.map(phase => [phase, assertHeld => {
+    assertHeld();
+    assertIngressLockBusy(context);
+    assert.equal(attemptAppendAsIngressWriter(context), false);
+    assert.deepEqual(fs.readFileSync(context.mirrorPath), context.originalBytes);
+    observed.push(phase);
+  }]));
+
+  prepare(context, { hooks });
+
+  assert.deepEqual(observed, phases);
+  assert.equal(fs.existsSync(lockPath), false);
+  assertIngressLockAvailable(context);
+});
+
+test('releases the ingress lock after both successful and failed preparation', t => {
+  const successful = fixture(t);
+  prepare(successful);
+  assert.equal(fs.existsSync(path.join(successful.roomRoot, 'locks', 'ingress.lock')), false);
+  assertIngressLockAvailable(successful);
+
+  const failed = fixture(t);
+  assert.throws(
+    () => prepare(failed, { hooks: { afterSnapshot() { throw new Error('injected preparation failure'); } } }),
+    /injected preparation failure/
+  );
+  assert.equal(fs.existsSync(path.join(failed.roomRoot, 'locks', 'ingress.lock')), false);
+  assert.deepEqual(fs.readFileSync(failed.mirrorPath), failed.originalBytes);
+  assertIngressLockAvailable(failed);
 });
