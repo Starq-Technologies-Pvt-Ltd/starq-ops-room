@@ -1,5 +1,7 @@
 # STARQ Ops Room — Operations Entrypoint (`START.md`)
 
+> **FOUNDER REPOSITORY SUPERSESSION (2026-12-01):** Sole active Hoadhaa path is `D:\StarqTech\Projects\Hoadhaa` and sole repository is `https://github.com/Starq-Technologies-Pvt-Ltd/hoadhaa`. V2-named transition records below are historical evidence, not current routing authority; do not use their links, issues, boards or paths as live.
+
 **Status:** Commissioning Preparation (all operating procedures below are **DRAFT / pending Founder approval**).  
 **Authority:** Founder Mustarq is the sole human authority for activation, recurring execution, Step 5 engineering gates, shutdown/restart, credentials, and production changes. DEC-072 (evidence over assertion; never self-close) binds all seats.
 
