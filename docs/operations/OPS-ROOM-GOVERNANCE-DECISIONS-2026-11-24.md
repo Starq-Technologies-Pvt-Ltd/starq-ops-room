@@ -202,7 +202,20 @@
 
 ---
 
-## 15. Gates Still Open (Unchanged)
+## 15. 2026-12-14 — Founder Corporate Infrastructure Update Recorded
+
+- **Authority:** Founder directive received 2026-12-14; this section records the supplied infrastructure state and the read-only DNS observations, not service commissioning or release authorization.
+- **Email directory:** Founder reports 14 additional Cloudflare routing aliases, intended total 16, all forwarding to `starq.sys@gmail.com`, with catch-all disabled. The listed set contains 16 addresses; delivery testing remains pending and the 14-additional history is retained as Founder-supplied, not independently reconciled.
+- **DNS reservation markers:** Founder reports 12 TXT reservations under `starq.mv`. Read-only public observations returned the 12 named reservation values; `erp.starq.mv` returned `StarqERP - reserved for deployment` through Cloudflare DNS-over-HTTPS and resolver checks against 1.1.1.1 and 8.8.8.8. No ERP CNAME or A record was observed.
+- **ERP boundary:** The `erp.starq.mv` TXT marker is administrative only. It must be removed only during an explicitly authorized CNAME establishment. Hosting/origin, TLS, Access, Account integration, deployment and rollback remain unresolved; no service or production mutation follows from this record.
+- **Email strategy:** Founder reports Cloudflare Email Sending enabled for `accounts.starq.mv` and defers further sending-domain onboarding and paid upgrades pending a corporate email-management decision. Sender verification, recipient eligibility and inbox delivery remain unverified.
+- **Feed boundary:** The Feed staging tunnel remains independently blocked at HTTP 530 / Cloudflare 1033; local loopback origin health was HTTP 200 during the diagnostic window. Feed investigation does not suspend ERP preparation.
+- **Coordination:** Room #22675 acknowledges the Founder update; #22673 records ERP readiness facts; #22674 records the delayed Feed probe. PICARD and DEADPOOL were addressed for departmental collection. Sensitive values are intentionally excluded.
+- **Gates preserved:** Founder approval remains required for DNS replacement, hosted deployment, Access change, production configuration, paid upgrade, Account integration mutation, release, merge or acceptance. DEC-072 builder/reviewer separation remains binding.
+
+---
+
+## 16. Gates Still Open (Unchanged)
 
 The following gates remain **recorded, not resolved**:
 - **Hoadhaa engineering suspended pending V2 rebuild (`#19895`):** All current Hoadhaa engineering is suspended; Supabase backup + cleanup-prep is the sole remaining Hoadhaa assignment.
