@@ -29,7 +29,7 @@ These addresses must not be represented as individually delivery-tested until a 
 
 The Founder reports that 12 TXT reservation markers were imported under `starq.mv`:
 
-| Subdomain | Founder-reported reservation purpose | Public TXT observation |
+| Subdomain | Founder-reported reservation purpose | Public TXT observation (prior state) |
 |---|---|---|
 | `erp.starq.mv` | StarqERP | `StarqERP - reserved for deployment` |
 | `academy.starq.mv` | Starq Academy | `Starq Academy - reserved` |
@@ -44,9 +44,18 @@ The Founder reports that 12 TXT reservation markers were imported under `starq.m
 | `dev.starq.mv` | Starq Development | `Starq Development - reserved` |
 | `staging.starq.mv` | Starq Staging | `Starq Staging - reserved` |
 
-The 12 TXT values were observed through Cloudflare DNS-over-HTTPS. `erp.starq.mv` returned the same reservation TXT through public resolver checks using 1.1.1.1 and 8.8.8.8. No ERP CNAME or A record was observed. This supersedes the earlier NXDOMAIN-only observation: the name now exists as a reservation marker, but it is not an operational service.
+The 12 TXT values were observed through Cloudflare DNS-over-HTTPS. `erp.starq.mv` returned the reservation TXT through public resolver checks using 1.1.1.1 and 8.8.8.8. The Founder subsequently reports that the reservation has been replaced by the authorized production CNAME described below. The earlier reservation-only observation is retained as historical evidence.
 
-The `erp.starq.mv` TXT marker must be removed only as part of an explicitly authorized DNS change that establishes the approved CNAME. The reservation must not be treated as hosting, TLS, Access, origin, or deployment authorization.
+The Founder reports the authorized ERP DNS assignment as:
+
+- Host: `erp.starq.mv`
+- Provider/project: Vercel / `starq-erp`
+- Environment: Production, supporting the Alpha programme
+- Record: `erp` CNAME to `2cb6a4c564ce7653.vercel-dns-017.com`
+- Proxy: DNS only; TTL: Auto
+- SSL: provisioning underway
+
+Read-only DNS verification returned the CNAME target and Vercel addresses. The local resolver still returned a temporary resolution failure to `curl`, so SNI-preserving `curl --resolve` probes were used. Both Vercel addresses returned HTTP 200 with `Server: Vercel`; the body title was `starqERP`. The reservation TXT must not coexist with the operational CNAME, and no further DNS change is implied by this record.
 
 ## 3. Email service strategy
 
@@ -56,16 +65,16 @@ This record does not independently establish sender-domain verification, recipie
 
 ## 4. ERP preparation state
 
-`erp.starq.mv` remains preparation-only. The reservation marker is now verified, but the following remain unresolved:
+`erp.starq.mv` is now an observed Vercel-hosted Alpha entry point, subject to the Founder-reported SSL and access posture. The following remain unresolved or pending independent verification:
 
-- commissioned ERP hosting project and origin;
-- deployment branch and exact release SHA;
+- exact deployed release SHA and rollback anchor;
+- SSL provisioning completion on the canonical hostname;
 - health/readiness endpoint and rollback anchor;
 - Cloudflare Access posture and Founder-only policy;
 - Account issuer, callback, audience, scopes, cookie and revocation contract;
 - ERP database, storage, email and observability ownership.
 
-No CNAME, deployment, Access policy, production configuration, database, storage, or Account integration mutation is authorized by this record. PICARD remains the StarqERP owner; DATA must provide or confirm the implementation-side hosting and identity contract through the established coordination route.
+No further CNAME, deployment, Access policy, production configuration, database, storage, or Account integration mutation is authorized by this record. PICARD remains the StarqERP owner; DATA must provide or confirm the implementation-side hosting and identity contract through the established coordination route.
 
 ## 5. Feed continuation
 
